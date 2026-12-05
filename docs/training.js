@@ -30,7 +30,7 @@ function checkPage(step) {
   let input;
   if (q.choices) {
     input = finished ? '<p>Deine erste Antwort: <strong>'+esc(q.choices[a.pick])+'</strong></p>' :
-      '<div class="options">'+q.choices.map((label,j)=>act("option"+j,esc(label))).join("")+'</div>';
+      '<div class="options">'+answerOrder(q.choices,"check/"+index).map(j=>act("option"+j,esc(q.choices[j]))).join("")+'</div>';
   } else {
     input = finished || a.compared ? '<p class="written-answer"><strong>Dein Ansatz</strong><br>'+esc(a.text)+'</p>' :
       field("draft","Dein Lösungsansatz",'<textarea id="draft">'+esc(a.text || "")+'</textarea>')+act("compare","Mit Kriterien vergleichen");

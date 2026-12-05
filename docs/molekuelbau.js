@@ -62,7 +62,7 @@ function bausatzUI(q,v,entfernen) {
    const symbol=q.atoms[i];
    atome+='<button type="button" class="ball ball-'+symbol+' bauatom" data-bauatom="'+i+'" style="'+position(x,y)+'" aria-label="Atom '+(i+1)+', '+symbol+', '+v.hs[i]+' H: ein H '+(entfernen?'entfernen':'hinzufügen')+'">'+symbol+'<small>'+(i+1)+'</small></button>';
  });
- const wahl=istGeruestwahl(q)?'<fieldset class="tracerow"><legend>Gerüst wählen</legend>'+pentanFormen.map((form,i)=>'<button data-geruest="'+form+'" aria-pressed="'+(form===v.form)+'">Gerüst '+('ABC'[i])+'</button>').join("")+'</fieldset>':'';
+ const wahl=istGeruestwahl(q)?'<fieldset class="tracerow"><legend>Gerüst wählen</legend>'+answerOrder(pentanFormen,q.title).map(j=>pentanFormen[j]).map((form,i)=>'<button data-geruest="'+form+'" aria-pressed="'+(form===v.form)+'">Gerüst '+('ABC'[i])+'</button>').join("")+'</fieldset>':'';
  const bindungen=bonds.map(([a,b,o],i)=>{
    const label=q.atoms[a]+(a+1)+' – '+q.atoms[b]+(b+1);
    return '<label class="bau-bindung">'+label+'<select data-ordnung="'+i+'" aria-label="Bindung '+label+'">'+

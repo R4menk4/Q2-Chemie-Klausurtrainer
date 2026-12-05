@@ -58,7 +58,8 @@ function wgEvaluate(q,v){
 const initialW=q=>q.type==="stereo"?Array(4).fill(""):q.type==="board"?boardCards(q).map(()=>-1):q.type==="graph"?bausatz(q):q.type==="bondDrawing"?{charges:["",""],direction:null,start:null}:q.type==="circuit"?{i:0,pred:[],pass:[],results:[]}:q.items.map(()=>"");
 function boardUI(q,v,result,selected){
  const items=boardCards(q);
- const chips=(row)=>items.map((item,i)=>({item,i})).filter(({i})=>v[i]===row).sort((a,b)=>a.item.t.localeCompare(b.item.t,"de")).map(({item,i})=>'<button type="button" class="chem-card '+(result?.wrong?.includes(i)?"needs-fix":"")+'" draggable="true" data-card="'+i+'" aria-pressed="'+(selected===i)+'">'+esc(item.t)+(result?.wrong?.includes(i)?'<span aria-hidden="true"> · prüfen</span>':'')+'</button>').join("");
+ const ordered=answerOrder(items,q.title,i=>items[i].row).map(i=>({item:items[i],i}));
+ const chips=(row)=>ordered.filter(({i})=>v[i]===row).map(({item,i})=>'<button type="button" class="chem-card '+(result?.wrong?.includes(i)?"needs-fix":"")+'" draggable="true" data-card="'+i+'" aria-pressed="'+(selected===i)+'">'+esc(item.t)+(result?.wrong?.includes(i)?'<span aria-hidden="true"> · prüfen</span>':'')+'</button>').join("");
  const zone=(row,label,stock=false)=>'<section class="dropzone '+(stock?"stock":"")+'" data-zone="'+row+'"><button class="drop-label" type="button" data-place="'+row+'" aria-label="'+esc("Karte hier ablegen: "+label)+'">'+esc(label)+'</button><div class="card-bin">'+chips(row)+'</div></section>';
  return '<p class="muted small">Ziehe eine Karte oder tippe erst die Karte und dann das Zielfeld. Über „Kartenvorrat“ kannst du sie zurücklegen.</p>'+zone(-1,"Kartenvorrat",true)+'<div class="drop-grid">'+q.rows.map(([label],i)=>zone(i,label)).join("")+'</div>';
 }
@@ -70,7 +71,7 @@ function bondDrawingUI(q,v) {
  const target=v.direction==="0"?0:v.direction==="1"?1:null;
  const heading=target===null?"":'<b class="direction-arrow" aria-hidden="true">'+(target===0?"⟵":"⟶")+'</b>';
  const atom=i=>'<button type="button" class="bond-atom ball ball-'+q.symbols[i]+'" data-endpoint="'+i+'" aria-pressed="'+(v.start===i)+'" aria-label="'+esc(q.symbols[i]+(i===0?" links":" rechts")+(v.charges[i]?" · "+v.charges[i]:""))+'"><strong>'+esc(q.symbols[i])+'</strong>'+(v.charges[i]?'<span class="charge-tag">'+esc(v.charges[i])+'</span>':"")+'</button>';
- const controls=q.symbols.map((s,i)=>field("charge"+i,s+(i===0?" links":" rechts"),select("charge"+i,["δ⁺","δ⁻","keine"],v.charges[i],"Partialladung "+s+(i===0?" links":" rechts")))).join("");
+ const controls=q.symbols.map((s,i)=>field("charge"+i,s+(i===0?" links":" rechts"),select("charge"+i,["δ⁺","δ⁻","keine"],v.charges[i],"Partialladung "+s+(i===0?" links":" rechts"),"charges"))).join("");
  const status=v.start!==null?"Startatom gewählt. Tippe auf das andere Atom für die Pfeilspitze.":target!==null?"Dein Pfeil zeigt von "+q.symbols[1-target]+" zu "+q.symbols[target]+".":v.direction==="none"?"Kein Pfeil gesetzt.":"Tippe zuerst auf das Startatom.";
  return '<p>EN von links nach rechts: '+q.symbols.map((s,i)=>esc(s+" = "+q.en[i])).join(" · ")+'</p><fieldset class="tracerow"><legend>1. Partialladungen setzen</legend><div class="row">'+controls+'</div></fieldset><fieldset class="tracerow"><legend>2. Dipolpfeil einzeichnen</legend><div class="bond-canvas">'+atom(0)+'<span class="bond-bridge" aria-hidden="true">'+heading+'<i></i>'+(q.order===2?"<i></i>":"")+'</span>'+atom(1)+'</div><p role="status">'+esc(status)+'</p><button type="button" data-no-arrow aria-pressed="'+(v.direction==="none")+'">Kein Pfeil</button></fieldset>';
 }
@@ -194,7 +195,7 @@ function werkPage(m,i){
 }
 function stereoUI(values) {
   const positions=["links oben","rechts oben","links unten","rechts unten"];
-  const pick=i=>select("stereo"+i,["H","CH₃"],values[i],positions[i]);
+  const pick=i=>select("stereo"+i,["H","CH₃"],values[i],positions[i],"stereo");
   return '<div class="stereo" role="group" aria-label="Vier Gruppen an der Doppelbindung einsetzen">'+pick(0)+pick(1)+
     '<div class="stereo-model" role="img" aria-label="C-Doppelbindung mit vier freien Bindungen">'+
     [[102,68,55,12],[198,68,245,12],[102,68,55,124],[198,68,245,124]].map(([x,y,a,b])=>modelRod(x,y,a,b,1,300,136)).join("")+

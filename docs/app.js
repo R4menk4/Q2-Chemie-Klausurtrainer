@@ -46,7 +46,37 @@ function model(m){
  if(m.id==="zelle")return '<details class="visual" id="pemModel"><summary>Teilchenweg im Modell verfolgen</summary><img class="equipment-photo" src="bilder/brennstoffzelle.webp" alt="Modell einer Brennstoffzelle mit Membran, Gasschläuchen und Motor"><div class="carrier-route" id="epath" hidden>H₂-Elektrode　→　Motor　→　O₂-Elektrode</div><div class="carrier-route" id="hpath" hidden>H₂-Elektrode　→　Membran　→　O₂-Elektrode</div><div class="actions">'+act("showE","Elektronen e⁻")+act("showH","Protonen H⁺")+'</div><p id="pemText" class="muted" aria-live="polite"></p></details>';
  return "";
 }
-const select=(id,opts,value,title=null)=>'<select id="'+id+'" aria-label="'+esc(title||"Auswahl")+'"><option value="">Auswählen</option>'+opts.map(o=>'<option'+(String(value)===o?' selected':'')+'>'+esc(o)+'</option>').join("")+'</select>';
+// Keep a learner's display order stable while retaining the original answer IDs.
+const answerSeed=(()=>{
+ try{
+  const key=STORE+"/antwortreihenfolge";
+  const saved=localStorage.getItem(key);
+  if(saved)return saved;
+  const seed=Math.random().toString(36).slice(2);
+  localStorage.setItem(key,seed);
+  return seed;
+ }catch{return "offline";}
+})();
+function answerOrder(items,key,solutionRank){
+ const order=items.map((_,i)=>i);
+ let seed=2166136261;
+ for(const ch of answerSeed+"/"+key)seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
+ for(let i=order.length-1;i>0;i--){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const j=Math.floor((seed/4294967296)*(i+1));
+  [order[i],order[j]]=[order[j],order[i]];
+ }
+ // Ignore distractors when checking if a matching deck still gives away the sequence.
+ if(solutionRank){
+  const ranked=order.filter(i=>solutionRank(i)>=0);
+  if(ranked.length>1&&solutionRank(ranked[0])<solutionRank(ranked.at(-1))&&ranked.every((v,k)=>!k||solutionRank(ranked[k-1])<=solutionRank(v))){
+   const a=order.indexOf(ranked[0]),b=order.indexOf(ranked.at(-1));
+   [order[a],order[b]]=[order[b],order[a]];
+  }
+ }
+ return order;
+}
+const select=(id,opts,value,title=null,orderGroup=id)=>'<select id="'+id+'" aria-label="'+esc(title||"Auswahl")+'"><option value="">Auswählen</option>'+(opts.every(o=>/^\d+$/.test(o))?opts:answerOrder(opts,location.hash+"/"+orderGroup,id==="class"?j=>j:null).map(j=>opts[j])).map(o=>'<option'+(String(value)===o?' selected':'')+'>'+esc(o)+'</option>').join("")+'</select>';
 const field=(id,label,html)=>'<label for="'+id+'" class="field"><span>'+label+'</span>'+html+'</label>';
 function evaluation(q,v){
  const [type,,correct,opts]=q;
@@ -106,8 +136,9 @@ function exercise(m,i){
    field("minus","3. Welches Atom trägt δ⁻?",select("minus",[...new Set([a,b]),"keins"],v[2],"Welches Atom trägt δ⁻?"))+
    field("plus","4. Welches Atom trägt δ⁺?",select("plus",[...new Set([a,b]),"keins"],v[3],"Welches Atom trägt δ⁺?"));
  }else{
+   const choices=split(options);
    if(type==="mix")task="Mischprobe: "+task;
-   ui=(type==="mix"?'<p>Die virtuelle Probe kombiniert gleiche Volumina. Was erwartest du nach dem Mischen und Absetzen?</p>':'')+'<div class="options">'+split(options).map((val,j)=>'<button data-pick="'+j+'" type="button" aria-pressed="'+(type==="multi"?v.includes(j):v===val)+'">'+esc(val)+'</button>').join("")+'</div>';
+   ui=(type==="mix"?'<p>Die virtuelle Probe kombiniert gleiche Volumina. Was erwartest du nach dem Mischen und Absetzen?</p>':'')+'<div class="options">'+answerOrder(choices,key).map(j=>'<button data-pick="'+j+'" type="button" aria-pressed="'+(type==="multi"?v.includes(j):v===choices[j])+'">'+esc(choices[j])+'</button>').join("")+'</div>';
  }
  const last=i===m.qs.length-1, all=doneModule(m);
  const modelState={open:false,range:0}; const old=main.querySelector(".visual details,details.visual");
